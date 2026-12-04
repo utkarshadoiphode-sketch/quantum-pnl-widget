@@ -5,62 +5,94 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:paddingStart="11dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="11dp"
+    android:paddingBottom="10dp">
 
-    <!-- Header Bar -->
+    <!-- Premium Header Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingBottom="6dp">
+        android:paddingBottom="7dp">
+
+        <TextView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:background="@drawable/widget_logo_badge"
+            android:gravity="center"
+            android:text="Au"
+            android:textColor="#060913"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:typeface="monospace" />
 
         <TextView
             android:id="@+id/tv_title"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="QUANTUM LIVE"
-            android:textColor="#E2E8F0"
+            android:paddingStart="7dp"
+            android:text="QUANTUM"
+            android:textColor="#F8FAFC"
             android:textSize="11sp"
             android:textStyle="bold"
             android:typeface="monospace" />
 
         <TextView
-            android:id="@+id/tv_updated"
+            android:id="@+id/tv_mode_pill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingEnd="8dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_pill_live"
+            android:paddingStart="6dp"
+            android:paddingTop="1dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="1dp"
+            android:text="● LIVE"
+            android:textColor="#6EE7B7"
+            android:textSize="8sp"
+            android:textStyle="bold"
+            android:typeface="monospace" />
+
+        <TextView
+            android:id="@+id/tv_updated"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="7dp"
             android:text="Tap ↻"
             android:textColor="#94A3B8"
-            android:textSize="10sp"
+            android:textSize="9sp"
             android:typeface="monospace" />
 
         <TextView
             android:id="@+id/btn_refresh"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="26dp"
             android:background="@drawable/btn_refresh_bg"
-            android:paddingStart="9dp"
-            android:paddingTop="3dp"
-            android:paddingEnd="9dp"
-            android:paddingBottom="3dp"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
             android:text="↻"
             android:textColor="#38BDF8"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Column Labels -->
+    <!-- Micro Column Headers -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp"
-        android:paddingBottom="3dp">
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="4dp">
 
         <TextView
             android:layout_width="0dp"
@@ -68,7 +100,7 @@
             android:layout_weight="1.25"
             android:text="ACCOUNT"
             android:textColor="#64748B"
-            android:textSize="9sp"
+            android:textSize="8sp"
             android:textStyle="bold" />
 
         <TextView
@@ -78,7 +110,7 @@
             android:gravity="end"
             android:text="CURRENT P/L"
             android:textColor="#64748B"
-            android:textSize="9sp"
+            android:textSize="8sp"
             android:textStyle="bold" />
 
         <TextView
@@ -88,35 +120,52 @@
             android:gravity="end"
             android:text="DAILY CLOSED"
             android:textColor="#64748B"
-            android:textSize="9sp"
+            android:textSize="8sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Account 1 Row -->
+    <!-- Account 1 Glass Card -->
     <LinearLayout
         android:id="@+id/row_acc1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp"
+        android:layout_marginBottom="5dp"
         android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="6dp">
+        android:paddingStart="9dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="9dp"
+        android:paddingBottom="7dp">
 
-        <TextView
-            android:id="@+id/tv_acc1_name"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1.25"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Five Percent"
-            android:textColor="#F1F5F9"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_acc1_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Five Percent"
+                android:textColor="#F8FAFC"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_acc1_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="0 open • 0 closed"
+                android:textColor="#64748B"
+                android:textSize="8sp"
+                android:typeface="monospace" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tv_acc1_curr"
@@ -145,31 +194,48 @@
             android:typeface="monospace" />
     </LinearLayout>
 
-    <!-- Account 2 Row -->
+    <!-- Account 2 Glass Card -->
     <LinearLayout
         android:id="@+id/row_acc2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="5dp"
+        android:layout_marginBottom="6dp"
         android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="6dp">
+        android:paddingStart="9dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="9dp"
+        android:paddingBottom="7dp">
 
-        <TextView
-            android:id="@+id/tv_acc2_name"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1.25"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Goat Funded"
-            android:textColor="#F1F5F9"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_acc2_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Goat Funded"
+                android:textColor="#F8FAFC"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_acc2_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="0 open • 0 closed"
+                android:textColor="#64748B"
+                android:textSize="8sp"
+                android:typeface="monospace" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tv_acc2_curr"
@@ -198,24 +264,27 @@
             android:typeface="monospace" />
     </LinearLayout>
 
-    <!-- Combined Total Footer -->
+    <!-- Elevated Total Summary Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/widget_total_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="9dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="9dp"
+        android:paddingBottom="6dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1.25"
-            android:text="TOTAL"
+            android:text="PORTFOLIO TOTAL"
             android:textColor="#94A3B8"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:typeface="monospace" />
 
         <TextView
             android:id="@+id/tv_tot_curr"

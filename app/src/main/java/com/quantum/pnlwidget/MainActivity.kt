@@ -19,15 +19,23 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var mainRoot: LinearLayout
+    private lateinit var topAppBar: LinearLayout
+    private lateinit var btnTabDashboard: TextView
+    private lateinit var btnTabSettings: TextView
     private lateinit var settingsPanel: ScrollView
     private lateinit var webView: WebView
     private lateinit var etBaseUrl: EditText
@@ -43,6 +51,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // Ensure white status bar icons on dark header
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+
+        mainRoot = findViewById(R.id.main_root)
+        topAppBar = findViewById(R.id.top_app_bar)
+        btnTabDashboard = findViewById(R.id.btn_tab_dashboard)
+        btnTabSettings = findViewById(R.id.btn_tab_settings)
         settingsPanel = findViewById(R.id.settings_panel)
         webView = findViewById(R.id.webview_dashboard)
         etBaseUrl = findViewById(R.id.et_base_url)
@@ -50,6 +65,25 @@ class MainActivity : AppCompatActivity() {
         cbScreenOnOnly = findViewById(R.id.cb_screen_on_only)
         tvPermStatus = findViewById(R.id.tv_perm_status)
         tvTestOutput = findViewById(R.id.tv_test_output)
+
+        // Apply safe-area insets for Android 15/16 (One UI 7/8/8.5) so top bar never overlaps status bar
+        val baseTopPad = topAppBar.paddingTop
+        val baseLeftPad = topAppBar.paddingLeft
+        val baseRightPad = topAppBar.paddingRight
+        val baseBottomPad = topAppBar.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { view, insets ->
+            val sysBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            topAppBar.setPadding(
+                baseLeftPad + sysBars.left,
+                baseTopPad + sysBars.top,
+                baseRightPad + sysBars.right,
+                baseBottomPad
+            )
+            view.setPadding(0, 0, 0, sysBars.bottom)
+            insets
+        }
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -71,11 +105,11 @@ class MainActivity : AppCompatActivity() {
             else -> rgInterval.check(R.id.rb_manual)
         }
 
-        findViewById<Button>(R.id.btn_tab_dashboard).setOnClickListener {
+        btnTabDashboard.setOnClickListener {
             showDashboard()
         }
 
-        findViewById<Button>(R.id.btn_tab_settings).setOnClickListener {
+        btnTabSettings.setOnClickListener {
             showSettings()
         }
 
@@ -117,6 +151,14 @@ class MainActivity : AppCompatActivity() {
             showDashboard()
         } else {
             showSettings()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("open_dashboard", false) && Prefs.getBaseUrl(this).isNotBlank()) {
+            showDashboard()
         }
     }
 
@@ -196,12 +238,16 @@ class MainActivity : AppCompatActivity() {
             showSettings()
             return
         }
+        btnTabDashboard.setBackgroundResource(R.drawable.tab_active_bg)
+        btnTabSettings.setBackgroundResource(R.drawable.tab_inactive_bg)
         settingsPanel.visibility = View.GONE
         webView.visibility = View.VISIBLE
         webView.loadUrl("$url/dashboard")
     }
 
     private fun showSettings() {
+        btnTabSettings.setBackgroundResource(R.drawable.tab_active_bg)
+        btnTabDashboard.setBackgroundResource(R.drawable.tab_inactive_bg)
         webView.visibility = View.GONE
         settingsPanel.visibility = View.VISIBLE
     }

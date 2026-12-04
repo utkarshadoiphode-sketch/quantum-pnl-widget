@@ -28,6 +28,8 @@ class PnLWidgetProvider : AppWidgetProvider() {
         private val COLOR_GREEN = Color.parseColor("#34D399")
         private val COLOR_RED = Color.parseColor("#FB7185")
         private val COLOR_NEUTRAL = Color.parseColor("#CBD5E1")
+        private val COLOR_LIVE_TEXT = Color.parseColor("#6EE7B7")
+        private val COLOR_DEMO_TEXT = Color.parseColor("#67E8F9")
 
         private fun pnlColor(v: Double): Int = when {
             v > 0.0 -> COLOR_GREEN
@@ -54,7 +56,7 @@ class PnLWidgetProvider : AppWidgetProvider() {
         private fun buildBaseViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_pnl)
 
-            // Tap refresh button -> manual refresh
+            // Tap refresh pill -> immediate live refresh
             val refreshIntent = Intent(context, PnLWidgetProvider::class.java).apply {
                 action = ACTION_MANUAL_REFRESH
             }
@@ -101,9 +103,9 @@ class PnLWidgetProvider : AppWidgetProvider() {
             val baseUrl = Prefs.getBaseUrl(context)
             if (baseUrl.isBlank()) {
                 val views = buildBaseViews(context)
-                views.setTextViewText(R.id.tv_title, "QUANTUM P/L")
                 views.setTextViewText(R.id.tv_updated, "Set URL")
                 views.setTextViewText(R.id.tv_acc1_name, "Tap to configure")
+                views.setTextViewText(R.id.tv_acc1_sub, "Open Quantum P/L app")
                 views.setTextViewText(R.id.tv_acc1_curr, "-")
                 views.setTextViewText(R.id.tv_acc1_closed, "-")
                 views.setViewVisibility(R.id.row_acc2, View.GONE)
@@ -132,7 +134,7 @@ class PnLWidgetProvider : AppWidgetProvider() {
                 "OK"
             } catch (e: Exception) {
                 val cached = Prefs.getLastJson(context)
-                val errNote = "Err: ${e.javaClass.simpleName}"
+                val errNote = "Offline"
                 if (cached != null) {
                     renderFromJson(context, mgr, ids, cached, errNote)
                 } else {
@@ -154,16 +156,30 @@ class PnLWidgetProvider : AppWidgetProvider() {
             val json = JSONObject(rawJson)
             val views = buildBaseViews(context)
 
-            val mode = json.optString("trade_mode", "LIVE")
+            val mode = json.optString("trade_mode", "LIVE").uppercase()
             val updatedIst = json.optString("updated_ist", "").replace(" IST", "")
-            views.setTextViewText(R.id.tv_title, "QUANTUM $mode")
+            views.setTextViewText(R.id.tv_title, "QUANTUM")
+
+            if (mode == "DEMO") {
+                views.setTextViewText(R.id.tv_mode_pill, "● DEMO")
+                views.setTextColor(R.id.tv_mode_pill, COLOR_DEMO_TEXT)
+                views.setInt(R.id.tv_mode_pill, "setBackgroundResource", R.drawable.widget_pill_demo)
+            } else {
+                views.setTextViewText(R.id.tv_mode_pill, "● LIVE")
+                views.setTextColor(R.id.tv_mode_pill, COLOR_LIVE_TEXT)
+                views.setInt(R.id.tv_mode_pill, "setBackgroundResource", R.drawable.widget_pill_live)
+            }
+
             views.setTextViewText(R.id.tv_updated, overrideStatus ?: updatedIst)
 
             val accounts = json.optJSONArray("accounts")
             if (accounts != null && accounts.length() >= 1) {
                 val a1 = accounts.getJSONObject(0)
                 val paused1 = if (!a1.optBoolean("enabled", true)) " ⏸" else ""
+                val open1 = a1.optInt("open_count", 0)
+                val deals1 = a1.optInt("today_closed_deals", 0)
                 views.setTextViewText(R.id.tv_acc1_name, a1.optString("name", "Account 1") + paused1)
+                views.setTextViewText(R.id.tv_acc1_sub, "$open1 open • $deals1 closed")
                 views.setTextViewText(R.id.tv_acc1_curr, a1.optString("current_pnl_str", "$0.00"))
                 views.setTextColor(R.id.tv_acc1_curr, pnlColor(a1.optDouble("current_pnl", 0.0)))
                 views.setTextViewText(R.id.tv_acc1_closed, a1.optString("daily_closed_pnl_str", "$0.00"))
@@ -176,7 +192,10 @@ class PnLWidgetProvider : AppWidgetProvider() {
             if (accounts != null && accounts.length() >= 2) {
                 val a2 = accounts.getJSONObject(1)
                 val paused2 = if (!a2.optBoolean("enabled", true)) " ⏸" else ""
+                val open2 = a2.optInt("open_count", 0)
+                val deals2 = a2.optInt("today_closed_deals", 0)
                 views.setTextViewText(R.id.tv_acc2_name, a2.optString("name", "Account 2") + paused2)
+                views.setTextViewText(R.id.tv_acc2_sub, "$open2 open • $deals2 closed")
                 views.setTextViewText(R.id.tv_acc2_curr, a2.optString("current_pnl_str", "$0.00"))
                 views.setTextColor(R.id.tv_acc2_curr, pnlColor(a2.optDouble("current_pnl", 0.0)))
                 views.setTextViewText(R.id.tv_acc2_closed, a2.optString("daily_closed_pnl_str", "$0.00"))
@@ -242,7 +261,6 @@ class PnLWidgetProvider : AppWidgetProvider() {
                 val pm = appCtx.getSystemService(Context.POWER_SERVICE) as PowerManager
                 val screenOn = pm.isInteractive
                 if (!screenOn && Prefs.isScreenOnOnly(appCtx)) {
-                    // Save battery while screen is off, keep 1-min schedule alive
                     RefreshScheduler.scheduleNext(appCtx)
                     return
                 }

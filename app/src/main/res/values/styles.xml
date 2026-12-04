@@ -6,7 +6,8 @@
         <item name="colorOnPrimary">#070A12</item>
         <item name="colorSecondary">#22D3EE</item>
         <item name="android:windowBackground">#070A12</item>
-        <item name="android:statusBarColor">#070A12</item>
+        <item name="android:statusBarColor">#0B1120</item>
         <item name="android:navigationBarColor">#070A12</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
