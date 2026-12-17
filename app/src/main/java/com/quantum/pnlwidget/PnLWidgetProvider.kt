@@ -8,8 +8,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
-import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -23,6 +24,9 @@ class PnLWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_MANUAL_REFRESH = "com.quantum.pnlwidget.ACTION_MANUAL_REFRESH"
         const val ACTION_AUTO_REFRESH = "com.quantum.pnlwidget.ACTION_AUTO_REFRESH"
+        const val ACTION_TOGGLE_ACCOUNT = "com.quantum.pnlwidget.ACTION_TOGGLE_ACCOUNT"
+        const val EXTRA_ACCOUNT_INDEX = "extra_account_index"
+
         private val executor = Executors.newSingleThreadExecutor()
 
         private val COLOR_GREEN = Color.parseColor("#34D399")
@@ -53,8 +57,28 @@ class PnLWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun buildBaseViews(context: Context): RemoteViews {
+        private fun buildBaseViews(context: Context, appWidgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_pnl)
+
+            // Attach scrollable collapsible accounts ListView adapter
+            val serviceIntent = Intent(context, QuantumWidgetService::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+            }
+            views.setRemoteAdapter(R.id.lv_accounts, serviceIntent)
+            views.setEmptyView(R.id.lv_accounts, R.id.tv_empty_state)
+
+            // PendingIntent template for account row collapse/expand clicks
+            val toggleTemplateIntent = Intent(context, PnLWidgetProvider::class.java).apply {
+                action = ACTION_TOGGLE_ACCOUNT
+            }
+            val toggleFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val togglePi = PendingIntent.getBroadcast(context, 8003, toggleTemplateIntent, toggleFlags)
+            views.setPendingIntentTemplate(R.id.lv_accounts, togglePi)
 
             // Tap refresh pill -> immediate live refresh
             val refreshIntent = Intent(context, PnLWidgetProvider::class.java).apply {
@@ -68,7 +92,7 @@ class PnLWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.btn_refresh, refreshPi)
 
-            // Tap widget body -> open built-in full Dashboard
+            // Tap header or footer total bar -> open built-in full Dashboard
             val openDashIntent = Intent(context, MainActivity::class.java).apply {
                 putExtra("open_dashboard", true)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -79,7 +103,8 @@ class PnLWidgetProvider : AppWidgetProvider() {
                 openDashIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.widget_root, openDashPi)
+            views.setOnClickPendingIntent(R.id.header_bar, openDashPi)
+            views.setOnClickPendingIntent(R.id.footer_total, openDashPi)
             return views
         }
 
@@ -88,9 +113,9 @@ class PnLWidgetProvider : AppWidgetProvider() {
             mgr: AppWidgetManager,
             ids: IntArray
         ) {
-            val views = buildBaseViews(context)
-            views.setTextViewText(R.id.tv_updated, "Syncing...")
             for (id in ids) {
+                val views = buildBaseViews(context, id)
+                views.setTextViewText(R.id.tv_updated, "Syncing...")
                 mgr.partiallyUpdateAppWidget(id, views)
             }
         }
@@ -102,14 +127,18 @@ class PnLWidgetProvider : AppWidgetProvider() {
         ): String {
             val baseUrl = Prefs.getBaseUrl(context)
             if (baseUrl.isBlank()) {
-                val views = buildBaseViews(context)
-                views.setTextViewText(R.id.tv_updated, "Set URL")
-                views.setTextViewText(R.id.tv_acc1_name, "Tap to configure")
-                views.setTextViewText(R.id.tv_acc1_sub, "Open Quantum P/L app")
-                views.setTextViewText(R.id.tv_acc1_curr, "-")
-                views.setTextViewText(R.id.tv_acc1_closed, "-")
-                views.setViewVisibility(R.id.row_acc2, View.GONE)
-                for (id in ids) mgr.updateAppWidget(id, views)
+                for (id in ids) {
+                    val views = buildBaseViews(context, id)
+                    views.setTextViewText(R.id.tv_updated, "Set URL")
+                    views.setTextViewText(R.id.tv_empty_state, "Tap header to open Quantum P/L & set Server URL")
+                    views.setTextViewText(R.id.tv_tot_equity, "-")
+                    views.setTextViewText(R.id.tv_tot_curr, "-")
+                    views.setTextViewText(R.id.tv_tot_closed, "-")
+                    mgr.updateAppWidget(id, views)
+                }
+                if (ids.isNotEmpty()) {
+                    mgr.notifyAppWidgetViewDataChanged(ids, R.id.lv_accounts)
+                }
                 return "Server URL not configured"
             }
 
@@ -138,9 +167,12 @@ class PnLWidgetProvider : AppWidgetProvider() {
                 if (cached != null) {
                     renderFromJson(context, mgr, ids, cached, errNote)
                 } else {
-                    val views = buildBaseViews(context)
-                    views.setTextViewText(R.id.tv_updated, errNote)
-                    for (id in ids) mgr.updateAppWidget(id, views)
+                    for (id in ids) {
+                        val views = buildBaseViews(context, id)
+                        views.setTextViewText(R.id.tv_updated, errNote)
+                        views.setTextViewText(R.id.tv_empty_state, "Offline • Tap ↻ to retry")
+                        mgr.updateAppWidget(id, views)
+                    }
                 }
                 "Error: ${e.message}"
             }
@@ -154,64 +186,42 @@ class PnLWidgetProvider : AppWidgetProvider() {
             overrideStatus: String?
         ) {
             val json = JSONObject(rawJson)
-            val views = buildBaseViews(context)
-
             val mode = json.optString("trade_mode", "LIVE").uppercase()
             val updatedIst = json.optString("updated_ist", "").replace(" IST", "")
-            views.setTextViewText(R.id.tv_title, "QUANTUM")
 
-            if (mode == "DEMO") {
-                views.setTextViewText(R.id.tv_mode_pill, "● DEMO")
-                views.setTextColor(R.id.tv_mode_pill, COLOR_DEMO_TEXT)
-                views.setInt(R.id.tv_mode_pill, "setBackgroundResource", R.drawable.widget_pill_demo)
-            } else {
-                views.setTextViewText(R.id.tv_mode_pill, "● LIVE")
-                views.setTextColor(R.id.tv_mode_pill, COLOR_LIVE_TEXT)
-                views.setInt(R.id.tv_mode_pill, "setBackgroundResource", R.drawable.widget_pill_live)
-            }
-
-            views.setTextViewText(R.id.tv_updated, overrideStatus ?: updatedIst)
-
-            val accounts = json.optJSONArray("accounts")
-            if (accounts != null && accounts.length() >= 1) {
-                val a1 = accounts.getJSONObject(0)
-                val paused1 = if (!a1.optBoolean("enabled", true)) " ⏸" else ""
-                val open1 = a1.optInt("open_count", 0)
-                val deals1 = a1.optInt("today_closed_deals", 0)
-                views.setTextViewText(R.id.tv_acc1_name, a1.optString("name", "Account 1") + paused1)
-                views.setTextViewText(R.id.tv_acc1_sub, "$open1 open • $deals1 closed")
-                views.setTextViewText(R.id.tv_acc1_curr, a1.optString("current_pnl_str", "$0.00"))
-                views.setTextColor(R.id.tv_acc1_curr, pnlColor(a1.optDouble("current_pnl", 0.0)))
-                views.setTextViewText(R.id.tv_acc1_closed, a1.optString("daily_closed_pnl_str", "$0.00"))
-                views.setTextColor(R.id.tv_acc1_closed, pnlColor(a1.optDouble("daily_closed_pnl", 0.0)))
-                views.setViewVisibility(R.id.row_acc1, View.VISIBLE)
-            } else {
-                views.setViewVisibility(R.id.row_acc1, View.GONE)
-            }
-
-            if (accounts != null && accounts.length() >= 2) {
-                val a2 = accounts.getJSONObject(1)
-                val paused2 = if (!a2.optBoolean("enabled", true)) " ⏸" else ""
-                val open2 = a2.optInt("open_count", 0)
-                val deals2 = a2.optInt("today_closed_deals", 0)
-                views.setTextViewText(R.id.tv_acc2_name, a2.optString("name", "Account 2") + paused2)
-                views.setTextViewText(R.id.tv_acc2_sub, "$open2 open • $deals2 closed")
-                views.setTextViewText(R.id.tv_acc2_curr, a2.optString("current_pnl_str", "$0.00"))
-                views.setTextColor(R.id.tv_acc2_curr, pnlColor(a2.optDouble("current_pnl", 0.0)))
-                views.setTextViewText(R.id.tv_acc2_closed, a2.optString("daily_closed_pnl_str", "$0.00"))
-                views.setTextColor(R.id.tv_acc2_closed, pnlColor(a2.optDouble("daily_closed_pnl", 0.0)))
-                views.setViewVisibility(R.id.row_acc2, View.VISIBLE)
-            } else {
-                views.setViewVisibility(R.id.row_acc2, View.GONE)
-            }
-
-            views.setTextViewText(R.id.tv_tot_curr, json.optString("total_current_pnl_str", "$0.00"))
-            views.setTextColor(R.id.tv_tot_curr, pnlColor(json.optDouble("total_current_pnl", 0.0)))
-            views.setTextViewText(R.id.tv_tot_closed, json.optString("total_daily_closed_pnl_str", "$0.00"))
-            views.setTextColor(R.id.tv_tot_closed, pnlColor(json.optDouble("total_daily_closed_pnl", 0.0)))
+            val totEqStr = json.optString("total_equity_str", "$0.00")
+            val totCurrStr = json.optString("total_current_pnl_str", "$0.00")
+            val totCurrVal = json.optDouble("total_current_pnl", 0.0)
+            val totClosedStr = json.optString("total_daily_closed_pnl_str", "$0.00")
+            val totClosedVal = json.optDouble("total_daily_closed_pnl", 0.0)
 
             for (id in ids) {
+                val views = buildBaseViews(context, id)
+                views.setTextViewText(R.id.tv_title, "QUANTUM")
+
+                if (mode == "DEMO") {
+                    views.setTextViewText(R.id.tv_mode_pill, "● DEMO")
+                    views.setTextColor(R.id.tv_mode_pill, COLOR_DEMO_TEXT)
+                    views.setInt(R.id.tv_mode_pill, "setBackgroundResource", R.drawable.widget_pill_demo)
+                } else {
+                    views.setTextViewText(R.id.tv_mode_pill, "● LIVE")
+                    views.setTextColor(R.id.tv_mode_pill, COLOR_LIVE_TEXT)
+                    views.setInt(R.id.tv_mode_pill, "setBackgroundResource", R.drawable.widget_pill_live)
+                }
+
+                views.setTextViewText(R.id.tv_updated, overrideStatus ?: updatedIst)
+                views.setTextViewText(R.id.tv_empty_state, "No accounts loaded • Tap ↻")
+                views.setTextViewText(R.id.tv_tot_equity, "Total $totEqStr")
+                views.setTextViewText(R.id.tv_tot_curr, totCurrStr)
+                views.setTextColor(R.id.tv_tot_curr, pnlColor(totCurrVal))
+                views.setTextViewText(R.id.tv_tot_closed, totClosedStr)
+                views.setTextColor(R.id.tv_tot_closed, pnlColor(totClosedVal))
+
                 mgr.updateAppWidget(id, views)
+            }
+
+            if (ids.isNotEmpty()) {
+                mgr.notifyAppWidgetViewDataChanged(ids, R.id.lv_accounts)
             }
         }
     }
@@ -238,6 +248,23 @@ class PnLWidgetProvider : AppWidgetProvider() {
         val appCtx = context.applicationContext
 
         when (action) {
+            ACTION_TOGGLE_ACCOUNT -> {
+                val idx = intent.getIntExtra(EXTRA_ACCOUNT_INDEX, -1)
+                if (idx >= 0) {
+                    Prefs.toggleAccountExpanded(appCtx, idx)
+                    val mgr = AppWidgetManager.getInstance(appCtx)
+                    val ids = mgr.getAppWidgetIds(ComponentName(appCtx, PnLWidgetProvider::class.java))
+                    if (ids != null && ids.isNotEmpty()) {
+                        val cached = Prefs.getLastJson(appCtx)
+                        if (cached != null) {
+                            renderFromJson(appCtx, mgr, ids, cached, null)
+                        } else {
+                            mgr.notifyAppWidgetViewDataChanged(ids, R.id.lv_accounts)
+                        }
+                    }
+                }
+            }
+
             ACTION_MANUAL_REFRESH -> {
                 val pendingResult = goAsync()
                 val mgr = AppWidgetManager.getInstance(appCtx)
