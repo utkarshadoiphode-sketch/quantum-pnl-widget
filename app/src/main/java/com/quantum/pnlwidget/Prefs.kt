@@ -21,12 +21,12 @@ object Prefs {
     }
 
     fun getIntervalMinutes(context: Context): Int {
-        val sp = context.getSharedPreferenges(FILE_NAME, Context.MODE_PRIVATE)
+        val sp = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
         return sp.getInt(KEY_INTERVAL_MIN, 1)
     }
 
     fun setIntervalMinutes(context: Context, minutes: Int) {
-        context.getSharedPreferenges(FILE_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
             .edit().putInt(KEY_INTERVAL_MIN, minutes).apply()
     }
 
@@ -36,12 +36,12 @@ object Prefs {
     }
 
     fun setScreenOnOnly(context: Context, value: Boolean) {
-        context.getSharedPreferenges(FILE_NAME, Context.MODE_PRIVATE)
+        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_SCREEN_ON_ONLY, value).apply()
     }
 
     fun getLastJson(context: Context): String? {
-        return context.getSharedPreferenges(FILE_NAME, Context.MODE_PRIVATE)
+        return context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
             .getString(KEY_LAST_JSON, null)
     }
 
@@ -51,14 +51,14 @@ object Prefs {
     }
 
     fun isAccountExpanded(context: Context, index: Int): Boolean {
-        return context.getSharedPreferenges(FILE_NAME, Context.MODE_PRIVATE)
-            .getBoolean("acc_expanded_$index", false)
+        return context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+            .getBoolean("acc_expanded_" + index, false)
     }
 
     fun toggleAccountExpanded(context: Context, index: Int): Boolean {
-        val sp = context.getSharedPreferenges(FILE_NAME, Context.MODE_PRIVATE)
-        val next = !sp.getBoolean("acc_expanded_$index", false)
-        sp.edit().putBoolean("acc_expanded_$index", next).apply()
+        val sp = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+        val next = !sp.getBoolean("acc_expanded_" + index, false)
+        sp.edit().putBoolean("acc_expanded_" + index, next).apply()
         return next
     }
 }
