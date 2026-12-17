@@ -10,13 +10,14 @@
     android:paddingEnd="11dp"
     android:paddingBottom="10dp">
 
-    <!-- Premium Header Bar -->
+    <!-- Pinned Header Bar (Tap header to open Dashboard, tap ↻ to sync) -->
     <LinearLayout
+        android:id="@+id/header_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingBottom="7dp">
+        android:paddingBottom="6dp">
 
         <TextView
             android:layout_width="22dp"
@@ -97,8 +98,8 @@
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1.25"
-            android:text="ACCOUNT"
+            android:layout_weight="1.35"
+            android:text="ACCOUNT / TOTAL"
             android:textColor="#64748B"
             android:textSize="8sp"
             android:textStyle="bold" />
@@ -118,154 +119,44 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="end"
-            android:text="DAILY CLOSED"
+            android:text="REALIZED P/L"
             android:textColor="#64748B"
             android:textSize="8sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Account 1 Glass Card -->
-    <LinearLayout
-        android:id="@+id/row_acc1"
+    <!-- Scrollable Collapsible Accounts & Trades List -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="5dp"
-        android:background="@drawable/widget_row_bg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="9dp"
-        android:paddingTop="7dp"
-        android:paddingEnd="9dp"
-        android:paddingBottom="7dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginBottom="5dp">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.25"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tv_acc1_name"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Five Percent"
-                android:textColor="#F8FAFC"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_acc1_sub"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="0 open • 0 closed"
-                android:textColor="#64748B"
-                android:textSize="8sp"
-                android:typeface="monospace" />
-        </LinearLayout>
+        <ListView
+            android:id="@+id/lv_accounts"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@null"
+            android:dividerHeight="4dp"
+            android:listSelector="@android:color/transparent"
+            android:scrollbars="none" />
 
         <TextView
-            android:id="@+id/tv_acc1_curr"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:maxLines="1"
-            android:text="$0.00"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:typeface="monospace" />
+            android:id="@+id/tv_empty_state"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="8dp"
+            android:text="Tap ↻ to load accounts"
+            android:textColor="#94A3B8"
+            android:textSize="11sp"
+            android:typeface="monospace"
+            android:visibility="gone" />
+    </FrameLayout>
 
-        <TextView
-            android:id="@+id/tv_acc1_closed"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:maxLines="1"
-            android:text="$0.00"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:typeface="monospace" />
-    </LinearLayout>
-
-    <!-- Account 2 Glass Card -->
+    <!-- Pinned Portfolio Total Footer (Tap to open Dashboard) -->
     <LinearLayout
-        android:id="@+id/row_acc2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        android:background="@drawable/widget_row_bg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="9dp"
-        android:paddingTop="7dp"
-        android:paddingEnd="9dp"
-        android:paddingBottom="7dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.25"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tv_acc2_name"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Goat Funded"
-                android:textColor="#F8FAFC"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_acc2_sub"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="0 open • 0 closed"
-                android:textColor="#64748B"
-                android:textSize="8sp"
-                android:typeface="monospace" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tv_acc2_curr"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:maxLines="1"
-            android:text="$0.00"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:typeface="monospace" />
-
-        <TextView
-            android:id="@+id/tv_acc2_closed"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:maxLines="1"
-            android:text="$0.00"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:typeface="monospace" />
-    </LinearLayout>
-
-    <!-- Elevated Total Summary Bar -->
-    <LinearLayout
+        android:id="@+id/footer_total"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/widget_total_bg"
@@ -276,15 +167,33 @@
         android:paddingEnd="9dp"
         android:paddingBottom="6dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1.25"
-            android:text="PORTFOLIO TOTAL"
-            android:textColor="#94A3B8"
-            android:textSize="9sp"
-            android:textStyle="bold"
-            android:typeface="monospace" />
+            android:layout_weight="1.35"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="PORTFOLIO TOTAL"
+                android:textColor="#94A3B8"
+                android:textSize="8sp"
+                android:textStyle="bold"
+                android:typeface="monospace" />
+
+            <TextView
+                android:id="@+id/tv_tot_equity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Total $0.00"
+                android:textColor="#22D3EE"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:typeface="monospace" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tv_tot_curr"
