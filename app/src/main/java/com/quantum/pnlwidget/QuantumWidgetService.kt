@@ -25,6 +25,8 @@ private sealed class WidgetRow {
         val currVal: Double,
         val closedStr: String,
         val closedVal: Double,
+        val netStr: String,
+        val netVal: Double,
         val expanded: Boolean
     ) : WidgetRow()
 
@@ -75,6 +77,11 @@ private class QuantumWidgetFactory(private val context: Context) : RemoteViewsSe
         return String.format(Locale.US, "%.2fL", v)
     }
 
+    private fun fmtSignedUsd(v: Double): String {
+        val sign = if (v > 0.0) "+" else if (v < 0.0) "-" else ""
+        return String.format(Locale.US, "%s$%.2f", sign, kotlin.math.abs(v))
+    }
+
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
@@ -94,6 +101,17 @@ private class QuantumWidgetFactory(private val context: Context) : RemoteViewsSe
                 val dealsCnt = acc.optInt("today_closed_deals", 0)
                 val expanded = Prefs.isAccountExpanded(context, i)
 
+                val currVal = acc.optDouble("current_pnl", 0.0)
+                val closedVal = acc.optDouble("daily_closed_pnl", 0.0)
+                val netVal = if (acc.has("net_today_pnl")) {
+                    acc.optDouble("net_today_pnl", currVal + closedVal)
+                } else {
+                    currVal + closedVal
+                }
+                val netStr = acc.optString("net_today_pnl_str", "").ifBlank {
+                    fmtSignedUsd(netVal)
+                }
+
                 rows.add(
                     WidgetRow.AccountHeader(
                         index = i,
@@ -101,9 +119,11 @@ private class QuantumWidgetFactory(private val context: Context) : RemoteViewsSe
                         equityStr = eqStr,
                         subLine = " • $openCnt open • $dealsCnt closed",
                         currStr = acc.optString("current_pnl_str", "$0.00"),
-                        currVal = acc.optDouble("current_pnl", 0.0),
+                        currVal = currVal,
                         closedStr = acc.optString("daily_closed_pnl_str", "$0.00"),
-                        closedVal = acc.optDouble("daily_closed_pnl", 0.0),
+                        closedVal = closedVal,
+                        netStr = netStr,
+                        netVal = netVal,
                         expanded = expanded
                     )
                 )
@@ -210,6 +230,8 @@ private class QuantumWidgetFactory(private val context: Context) : RemoteViewsSe
                 rv.setTextColor(R.id.tv_acc_curr, pnlColor(item.currVal))
                 rv.setTextViewText(R.id.tv_acc_closed, item.closedStr)
                 rv.setTextColor(R.id.tv_acc_closed, pnlColor(item.closedVal))
+                rv.setTextViewText(R.id.tv_acc_net, item.netStr)
+                rv.setTextColor(R.id.tv_acc_net, pnlColor(item.netVal))
 
                 val fillIn = Intent().apply {
                     putExtra(PnLWidgetProvider.EXTRA_ACCOUNT_INDEX, item.index)

@@ -17,6 +17,9 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 class PnLWidgetProvider : AppWidgetProvider() {
@@ -108,6 +111,15 @@ class PnLWidgetProvider : AppWidgetProvider() {
             return views
         }
 
+        private fun realNowTimeStr(): String {
+            return SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+        }
+
+        private fun formatSignedUsd(v: Double): String {
+            val sign = if (v > 0.0) "+" else if (v < 0.0) "-" else ""
+            return String.format(Locale.US, "%s$%.2f", sign, kotlin.math.abs(v))
+        }
+
         private fun showSyncingState(
             context: Context,
             mgr: AppWidgetManager,
@@ -115,7 +127,8 @@ class PnLWidgetProvider : AppWidgetProvider() {
         ) {
             for (id in ids) {
                 val views = buildBaseViews(context, id)
-                views.setTextViewText(R.id.tv_updated, "Syncing...")
+                views.setTextViewText(R.id.tv_time_real, "NOW ${realNowTimeStr()}")
+                views.setTextViewText(R.id.tv_updated, "SIG Syncing...")
                 mgr.partiallyUpdateAppWidget(id, views)
             }
         }
@@ -129,11 +142,13 @@ class PnLWidgetProvider : AppWidgetProvider() {
             if (baseUrl.isBlank()) {
                 for (id in ids) {
                     val views = buildBaseViews(context, id)
-                    views.setTextViewText(R.id.tv_updated, "Set URL")
+                    views.setTextViewText(R.id.tv_time_real, "NOW ${realNowTimeStr()}")
+                    views.setTextViewText(R.id.tv_updated, "SIG Set URL")
                     views.setTextViewText(R.id.tv_empty_state, "Tap header to open Quantum P/L & set Server URL")
                     views.setTextViewText(R.id.tv_tot_equity, "-")
                     views.setTextViewText(R.id.tv_tot_curr, "-")
                     views.setTextViewText(R.id.tv_tot_closed, "-")
+                    views.setTextViewText(R.id.tv_tot_net, "-")
                     mgr.updateAppWidget(id, views)
                 }
                 if (ids.isNotEmpty()) {
@@ -169,7 +184,8 @@ class PnLWidgetProvider : AppWidgetProvider() {
                 } else {
                     for (id in ids) {
                         val views = buildBaseViews(context, id)
-                        views.setTextViewText(R.id.tv_updated, errNote)
+                        views.setTextViewText(R.id.tv_time_real, "NOW ${realNowTimeStr()}")
+                        views.setTextViewText(R.id.tv_updated, "SIG $errNote")
                         views.setTextViewText(R.id.tv_empty_state, "Offline • Tap ↻ to retry")
                         mgr.updateAppWidget(id, views)
                     }
@@ -194,6 +210,22 @@ class PnLWidgetProvider : AppWidgetProvider() {
             val totCurrVal = json.optDouble("total_current_pnl", 0.0)
             val totClosedStr = json.optString("total_daily_closed_pnl_str", "$0.00")
             val totClosedVal = json.optDouble("total_daily_closed_pnl", 0.0)
+            val totNetVal = if (json.has("total_net_today_pnl")) {
+                json.optDouble("total_net_today_pnl", totCurrVal + totClosedVal)
+            } else {
+                totCurrVal + totClosedVal
+            }
+            val totNetStr = json.optString("total_net_today_pnl_str", "").ifBlank {
+                formatSignedUsd(totNetVal)
+            }
+            val realTimeLabel = "NOW ${realNowTimeStr()}"
+            val sigTimeLabel = if (overrideStatus != null) {
+                "SIG $overrideStatus"
+            } else if (updatedIst.isNotBlank()) {
+                "SIG $updatedIst"
+            } else {
+                "SIG --:--:--"
+            }
 
             for (id in ids) {
                 val views = buildBaseViews(context, id)
@@ -209,13 +241,16 @@ class PnLWidgetProvider : AppWidgetProvider() {
                     views.setInt(R.id.tv_mode_pill, "setBackgroundResource", R.drawable.widget_pill_live)
                 }
 
-                views.setTextViewText(R.id.tv_updated, overrideStatus ?: updatedIst)
+                views.setTextViewText(R.id.tv_time_real, realTimeLabel)
+                views.setTextViewText(R.id.tv_updated, sigTimeLabel)
                 views.setTextViewText(R.id.tv_empty_state, "No accounts loaded • Tap ↻")
                 views.setTextViewText(R.id.tv_tot_equity, "Total $totEqStr")
                 views.setTextViewText(R.id.tv_tot_curr, totCurrStr)
                 views.setTextColor(R.id.tv_tot_curr, pnlColor(totCurrVal))
                 views.setTextViewText(R.id.tv_tot_closed, totClosedStr)
                 views.setTextColor(R.id.tv_tot_closed, pnlColor(totClosedVal))
+                views.setTextViewText(R.id.tv_tot_net, totNetStr)
+                views.setTextColor(R.id.tv_tot_net, pnlColor(totNetVal))
 
                 mgr.updateAppWidget(id, views)
             }
